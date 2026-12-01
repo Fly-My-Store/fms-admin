@@ -18,6 +18,18 @@ export function formatReceiverLine(order) {
   return null;
 }
 
+function firstImageUrl(images) {
+  const image = Array.isArray(images) ? images[0] : null;
+  return image?.thumb_url || image?.url || null;
+}
+
+export function getOrderItemImage(item) {
+  const snap = item?.snapshot || {};
+  if (snap.image_url) return snap.image_url;
+  const variant = item?.store_variant?.product_variant;
+  return firstImageUrl(variant?.images) || firstImageUrl(variant?.product?.images) || null;
+}
+
 export function getOrderItemName(item) {
   const snap = item?.snapshot || {};
   return snap.product_name || item?.store_variant?.product_variant?.product?.name || item?.store_variant?.product_variant?.sku || 'Item';
