@@ -51,15 +51,6 @@ export default function PodCollectionSettingsView() {
 
   return (
     <>
-      <Breadcrumbs
-        custom
-        heading="pod-qr"
-        links={[
-          { title: 'home', to: '/dashboard' },
-          { title: 'finance' },
-          { title: 'pod-qr' },
-        ]}
-      />
       <MainCard title="Company UPI">
         <Stack spacing={2} maxWidth={480}>
           <Alert severity="info">

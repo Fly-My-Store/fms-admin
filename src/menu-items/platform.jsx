@@ -246,6 +246,16 @@ const platformMenuGroups = [
         chip: newChip
       },
       {
+        id: 'quote-request-settings',
+        title: 'Quote timers',
+        type: 'item',
+        url: '/quote-request-settings',
+        icon: icons.CalculatorOutlined,
+        perm: 'order',
+        action: 'modify',
+        chip: newChip
+      },
+      {
         id: 'pod-collection-settings',
         title: 'pod-qr',
         type: 'item',

@@ -7,6 +7,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import {
   Alert,
+  Box,
   Chip,
   Stack,
   Table,
@@ -36,7 +37,7 @@ import OrderTimeline from 'sections/orders/OrderTimeline';
 import EntityLink from 'components/EntityLink';
 import { formatOrderLabel, formatOrderNumberOnly } from 'utils/orderLabel';
 import { formatINR } from 'utils/currency';
-import { getOrderItemName, getOrderItemVariantLabel } from 'utils/orderDisplay';
+import { getOrderItemImage, getOrderItemName, getOrderItemVariantLabel } from 'utils/orderDisplay';
 import {
   getOrderItemProductHref,
   getOrderItemVariantHref,
@@ -235,16 +236,40 @@ export default function OrderDetailView() {
                   {items.map((item) => {
                     const removed = Boolean(item.removed_at);
                     const reason = itemRemovalReasonLabel(item);
+                    const image = getOrderItemImage(item);
+                    const isBundle = Boolean(item?.snapshot?.is_bundle);
                     return (
                       <TableRow
                         key={item.id}
                         sx={removed ? { opacity: 0.55, bgcolor: 'action.hover' } : undefined}
                       >
                         <TableCell>
-                          <Stack spacing={0.5}>
+                          <Stack direction="row" spacing={1.5} alignItems="center">
+                            {image ? (
+                              <Box
+                                component="a"
+                                href={image}
+                                target="_blank"
+                                rel="noreferrer"
+                                sx={{ display: 'block', flexShrink: 0 }}
+                              >
+                                <Box
+                                  component="img"
+                                  src={image}
+                                  alt={isBundle ? 'Bill' : getOrderItemName(item)}
+                                  sx={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 1, display: 'block' }}
+                                />
+                              </Box>
+                            ) : null}
+                            <Stack spacing={0.5}>
                             <EntityLink href={getOrderItemProductHref(item)}>
                               {getOrderItemName(item)}
                             </EntityLink>
+                            {isBundle ? (
+                              <Typography variant="caption" color="text.secondary">
+                                Bill
+                              </Typography>
+                            ) : null}
                             {removed ? (
                               <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
                                 <Chip size="small" color="warning" variant="light" label="Unavailable" />
@@ -255,6 +280,7 @@ export default function OrderDetailView() {
                                 ) : null}
                               </Stack>
                             ) : null}
+                            </Stack>
                           </Stack>
                         </TableCell>
                         <TableCell>

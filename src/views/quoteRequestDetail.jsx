@@ -181,14 +181,33 @@ export default function QuoteRequestDetailView() {
                     <KV label="Submitted" value={formatDate(quote.submitted_at)} />
                     <KV label="Distance" value={quote.distance_m == null ? '—' : `${quote.distance_m} m`} />
                     {(quote.items || []).map((item) => (
-                      <Typography key={item.id || item.store_variant_id} variant="body2">
-                        {item.qty} × {item.name}
-                        {item.sku ? ` (${item.sku})` : ''}
-                        {' · '}
-                        {rupees(item.price_cents)}
-                        {' · '}
-                        {rupees(item.line_total_cents)}
-                      </Typography>
+                      <Stack key={item.id || item.store_variant_id} direction="row" spacing={1.5} alignItems="center">
+                        {item.image_url ? (
+                          <Box
+                            component="a"
+                            href={item.image_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            sx={{ display: 'block', flexShrink: 0 }}
+                          >
+                            <Box
+                              component="img"
+                              src={item.image_url}
+                              alt={item.is_bundle ? 'Bill' : item.name || 'Product'}
+                              sx={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 1, display: 'block' }}
+                            />
+                          </Box>
+                        ) : null}
+                        <Typography variant="body2">
+                          {item.is_bundle ? item.name : `${item.qty} × ${item.name}`}
+                          {item.sku ? ` (${item.sku})` : ''}
+                          {item.is_bundle ? ' · Bill' : ''}
+                          {' · '}
+                          {rupees(item.price_cents)}
+                          {' · '}
+                          {rupees(item.line_total_cents)}
+                        </Typography>
+                      </Stack>
                     ))}
                     <Typography variant="body2">Subtotal {rupees(quote.subtotal_cents)}</Typography>
                     {!quote.items?.length ? <Typography variant="body2">No items</Typography> : null}
