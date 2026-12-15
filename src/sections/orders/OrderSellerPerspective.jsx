@@ -6,6 +6,13 @@ import { formatINR } from 'utils/currency';
 import { getOrderSurgeBillLines } from 'utils/orderSurgeBill';
 import { MoneyDivider, MoneyRow } from './MoneyRows';
 
+function formatFoodGstPercent(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '0';
+  const rounded = Math.round(n * 100) / 100;
+  return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+}
+
 export default function OrderSellerPerspective({ order }) {
   const earnings = order?.earnings || {};
   const d = earnings.deductions || {};
@@ -35,6 +42,18 @@ export default function OrderSellerPerspective({ order }) {
         {surgeLines.map((row) => (
           <MoneyRow key={row.scope} label={row.label} cents={row.cents} />
         ))}
+        {Number(earnings.food_gst_cents) > 0 ? (
+          <>
+            <MoneyRow
+              label={`GST on food (${formatFoodGstPercent(earnings.food_gst_percent)}%)`}
+              cents={earnings.food_gst_cents}
+              negative
+            />
+            <Typography variant="caption" color="text.secondary">
+              Paid by the platform to the government. The restaurant does not deposit it again.
+            </Typography>
+          </>
+        ) : null}
         {hasFees ? (
           <>
             <Typography variant="caption" color="text.secondary">
