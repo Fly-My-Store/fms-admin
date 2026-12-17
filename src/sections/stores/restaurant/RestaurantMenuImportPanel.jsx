@@ -10,6 +10,7 @@ import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { InboxOutlined } from '@ant-design/icons';
+import ImageHelp from './RestaurantMenuImageHelp';
 import { enqueueCsvJobWithFile } from 'api/csvJobs';
 import {
   downloadRestaurantMenuExampleCsv,
@@ -19,7 +20,8 @@ import {
 
 function isAllowedFile(file) {
   if (!file) return false;
-  return String(file.name || '').toLowerCase().endsWith('.csv');
+  const name = String(file.name || '').toLowerCase();
+  return name.endsWith('.csv') || name.endsWith('.zip');
 }
 
 export default function RestaurantMenuImportPanel({ storeId, isDemo, isPetpooja, onQueued }) {
@@ -32,7 +34,7 @@ export default function RestaurantMenuImportPanel({ storeId, isDemo, isPetpooja,
 
   const onPick = (f) => {
     if (!isAllowedFile(f)) {
-      enqueueSnackbar('Upload a .csv file', { variant: 'error' });
+      enqueueSnackbar('Upload a .csv or .zip file', { variant: 'error' });
       return;
     }
     setFile(f);
@@ -64,7 +66,7 @@ export default function RestaurantMenuImportPanel({ storeId, isDemo, isPetpooja,
 
   const handleSubmit = async () => {
     if (!file || !storeId) {
-      enqueueSnackbar('Choose a CSV first', { variant: 'warning' });
+      enqueueSnackbar('Choose a CSV or ZIP first', { variant: 'warning' });
       return;
     }
     setUploading(true);
@@ -112,6 +114,8 @@ export default function RestaurantMenuImportPanel({ storeId, isDemo, isPetpooja,
         tax-inclusive; packing_rupee is per-variant line packing.
       </Alert>
 
+      <ImageHelp />
+
       <Button variant="outlined" size="small" onClick={handleExample} sx={{ alignSelf: 'flex-start' }}>
         Download example CSV
       </Button>
@@ -143,12 +147,12 @@ export default function RestaurantMenuImportPanel({ storeId, isDemo, isPetpooja,
       >
         <InboxOutlined style={{ fontSize: 28, opacity: 0.6 }} />
         <Typography variant="body2" sx={{ mt: 1 }}>
-          {file ? file.name : 'Drop menu import CSV here, or click to browse'}
+          {file ? file.name : 'Drop menu import CSV or ZIP here, or click to browse'}
         </Typography>
         <input
           ref={inputRef}
           type="file"
-          accept=".csv,text/csv"
+          accept=".csv,.zip,text/csv,application/zip"
           hidden
           disabled={uploading}
           onChange={(e) => onPick(e.target.files?.[0])}
