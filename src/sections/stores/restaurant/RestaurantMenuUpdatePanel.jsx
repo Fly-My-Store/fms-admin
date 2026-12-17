@@ -10,6 +10,7 @@ import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { InboxOutlined } from '@ant-design/icons';
+import ImageHelp from './RestaurantMenuImageHelp';
 import { enqueueCsvJobWithFile } from 'api/csvJobs';
 import {
   enqueueRestaurantMenuCsvUpdate,
@@ -18,7 +19,8 @@ import {
 
 function isAllowedFile(file) {
   if (!file) return false;
-  return String(file.name || '').toLowerCase().endsWith('.csv');
+  const name = String(file.name || '').toLowerCase();
+  return name.endsWith('.csv') || name.endsWith('.zip');
 }
 
 export default function RestaurantMenuUpdatePanel({ storeId, isDemo, isPetpooja, onQueued }) {
@@ -31,7 +33,7 @@ export default function RestaurantMenuUpdatePanel({ storeId, isDemo, isPetpooja,
 
   const onPick = (f) => {
     if (!isAllowedFile(f)) {
-      enqueueSnackbar('Upload a .csv file', { variant: 'error' });
+      enqueueSnackbar('Upload a .csv or .zip file', { variant: 'error' });
       return;
     }
     setFile(f);
@@ -55,7 +57,7 @@ export default function RestaurantMenuUpdatePanel({ storeId, isDemo, isPetpooja,
 
   const handleSubmit = async () => {
     if (!file || !storeId) {
-      enqueueSnackbar('Choose a CSV first', { variant: 'warning' });
+      enqueueSnackbar('Choose a CSV or ZIP first', { variant: 'warning' });
       return;
     }
     setUploading(true);
@@ -100,8 +102,11 @@ export default function RestaurantMenuUpdatePanel({ storeId, isDemo, isPetpooja,
       <Alert severity="info">
         Match rows by <strong>listing_id</strong> (store variant id). Updates price, packing, GST,
         stock, status, section, dish name, variant name, dietary, and description. Failed rows
-        appear as an errors CSV on the jobs list.
+        appear as an errors CSV on the jobs list. A blank <strong>image_url</strong> keeps the
+        current dish image.
       </Alert>
+
+      <ImageHelp />
 
       <Box
         onDragEnter={(e) => {
@@ -130,12 +135,12 @@ export default function RestaurantMenuUpdatePanel({ storeId, isDemo, isPetpooja,
       >
         <InboxOutlined style={{ fontSize: 28, opacity: 0.6 }} />
         <Typography variant="body2" sx={{ mt: 1 }}>
-          {file ? file.name : 'Drop menu update CSV here, or click to browse'}
+          {file ? file.name : 'Drop menu update CSV or ZIP here, or click to browse'}
         </Typography>
         <input
           ref={inputRef}
           type="file"
-          accept=".csv,text/csv"
+          accept=".csv,.zip,text/csv,application/zip"
           hidden
           disabled={uploading}
           onChange={(e) => onPick(e.target.files?.[0])}
