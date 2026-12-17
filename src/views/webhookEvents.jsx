@@ -88,7 +88,11 @@ export default function WebhookeventsView() {
 
   useEffect(() => {
     if (!replay.loading && replay.data && replayingId) {
-      enqueueSnackbar('Webhook replay completed', { variant: 'success' });
+      // Petpooja menu replays run in the background (full import); the backend answers `accepted`.
+      const result = replay.data?.data ?? replay.data;
+      enqueueSnackbar(result?.accepted ? 'Menu replay started. Refresh in a minute to see its status.' : 'Webhook replay completed', {
+        variant: 'success'
+      });
       if (selectedId) {
         dispatch(integrations.webhookEventsGetRequest({ params: { id: selectedId } }));
       }
@@ -158,6 +162,7 @@ export default function WebhookeventsView() {
       >
         <MenuItem value="">All</MenuItem>
         <MenuItem value="razorpay">Razorpay</MenuItem>
+        <MenuItem value="petpooja">Petpooja</MenuItem>
       </TextField>
       <TextField
         select

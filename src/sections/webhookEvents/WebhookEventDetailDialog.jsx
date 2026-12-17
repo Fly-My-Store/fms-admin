@@ -16,6 +16,7 @@ import {
 } from '@mui/material';
 import Chip from '@mui/material/Chip';
 import { CloseOutlined, ReloadOutlined } from '@ant-design/icons';
+import { canReplayWebhook } from './WebhookeventsTableSection';
 
 const formatDate = (iso) => {
   if (!iso) return '—';
@@ -109,7 +110,7 @@ export default function WebhookEventDetailDialog({
           variant="contained"
           color="primary"
           startIcon={replayLoading ? <CircularProgress size={16} color="inherit" /> : <ReloadOutlined />}
-          disabled={!event?.id || replayLoading || event?.provider !== 'razorpay'}
+          disabled={!event?.id || replayLoading || !canReplayWebhook(event)}
           onClick={() => onReplay?.(event)}
         >
           Replay
