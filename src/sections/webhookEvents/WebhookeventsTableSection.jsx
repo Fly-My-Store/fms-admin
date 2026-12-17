@@ -13,6 +13,10 @@ const formatDate = (iso) => {
   return new Date(iso).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
 };
 
+// Must match the backend replay rule (admin integrations controller).
+export const canReplayWebhook = (row) =>
+  row?.provider === 'razorpay' || (row?.provider === 'petpooja' && ['menu', 'item'].includes(row?.event));
+
 const statusColor = (value) => {
   if (value === 'PROCESSED' || value === 'SUCCESS') return 'success';
   if (value === 'FAILED' || value === 'ERROR') return 'error';
@@ -76,13 +80,13 @@ export default function WebhookeventsTableSection({
               View
             </Button>
           </Tooltip>
-          <Tooltip title={row.provider !== 'razorpay' ? 'Replay only for Razorpay' : 'Replay webhook'}>
+          <Tooltip title={canReplayWebhook(row) ? 'Replay webhook' : 'Replay only for Razorpay and Petpooja menu/item'}>
             <span>
               <Button
                 size="small"
                 variant="contained"
                 startIcon={<ReloadOutlined />}
-                disabled={row.provider !== 'razorpay' || replayingId === row.id}
+                disabled={!canReplayWebhook(row) || replayingId === row.id}
                 onClick={() => onReplay?.(row)}
               >
                 Replay

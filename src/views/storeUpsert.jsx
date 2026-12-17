@@ -9,7 +9,7 @@ import Breadcrumbs from 'components/@extended/Breadcrumbs';
 import MainCard from 'components/MainCard';
 import FormErrorsSummary from 'components/FormErrorsSummary';
 
-import { createStore, syncStorePetpoojaMenu, updateStore } from 'api/sellersStores';
+import { createStore, updateStore } from 'api/sellersStores';
 import { uploadSingle } from 'api/upload';
 import { buildErrorSummaryMessage, normalizeValidationErrors } from 'utils/formErrors';
 import PharmacyLicenseReviewPanel from 'sections/seller-documents/PharmacyLicenseReviewPanel';
@@ -192,7 +192,6 @@ export default function StoreUpsert() {
   const [logoPreview, setLogoPreview] = useState('');
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [logoProgress, setLogoProgress] = useState(0);
-  const [syncingMenu, setSyncingMenu] = useState(false);
 
   // Reset form when id is cleared (navigating to create)
   useEffect(() => {
@@ -907,26 +906,6 @@ export default function StoreUpsert() {
                         disabled={form.menu_source === 'petpooja' || !form.packing_calculate_tax}
                       />
                     </Stack>
-                  ) : null}
-                  {id && form.menu_source === 'petpooja' ? (
-                    <Button
-                      type="button"
-                      variant="outlined"
-                      disabled={syncingMenu || !form.petpooja_rest_id}
-                      onClick={async () => {
-                        setSyncingMenu(true);
-                        try {
-                          await syncStorePetpoojaMenu(id);
-                          enqueueSnackbar('Petpooja menu synced', { variant: 'success' });
-                        } catch (e) {
-                          enqueueSnackbar(e?.response?.data?.message || e.message || 'Sync failed', { variant: 'error' });
-                        } finally {
-                          setSyncingMenu(false);
-                        }
-                      }}
-                    >
-                      {syncingMenu ? 'Syncing…' : 'Sync menu'}
-                    </Button>
                   ) : null}
                 </Stack>
               ) : null}
