@@ -242,3 +242,12 @@ export const RIDER_AVAILABILITY_STATUS = Object.freeze({
   ASSIGNED: 'ASSIGNED',
   ON_TRIP: 'ON_TRIP'
 });
+
+// Store vertical (store.store_type). No type set = General.
+export const STORE_TYPE_LABELS = Object.freeze({
+  grocery: 'Grocery',
+  restaurant: 'Restaurant',
+  pharmacy: 'Pharmacy'
+});
+
+export const storeTypeLabel = (type) => STORE_TYPE_LABELS[String(type || '').toLowerCase()] || 'General';
