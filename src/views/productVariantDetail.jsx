@@ -22,6 +22,7 @@ import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import { actions as catalog } from 'store/catalog/slice';
 import { ProductVarientAttrsView } from './productVarientAttributes';
 import CompatibleProductsSection from 'sections/compatibility/CompatibleProductsSection';
+import PetpoojaManagedAlert from 'components/PetpoojaManagedAlert';
 
 // ========= helpers =========
 const safe = (v) => (v === null || v === undefined || v === '' ? '—' : String(v));
@@ -165,6 +166,7 @@ export default function VariantDetailView() {
   return (
     <>
       <Breadcrumbs custom heading={breadcrumb.heading} links={breadcrumb.links} />
+      <PetpoojaManagedAlert record={data} routeId={id} kind="variant" sx={{ mb: 2 }} />
       <MainCard border={false} boxShadow>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
           {/* Left summary (variant-specific) */}

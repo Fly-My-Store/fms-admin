@@ -30,6 +30,7 @@ import {
   Typography
 } from '@mui/material';
 import { uploadSingle } from 'api/upload';
+import PetpoojaManagedAlert from 'components/PetpoojaManagedAlert';
 
 const RECORD_STATUS_LIST = [
   { value: 1, label: 'ACTIVE' },
@@ -365,6 +366,7 @@ export default function ProductUpsert() {
   return (
     <>
       <Breadcrumbs custom heading={breadcrumb.heading} links={breadcrumb.links} />
+      <PetpoojaManagedAlert record={product} routeId={id} kind="dish" sx={{ mb: 2 }} />
       <MainCard border={false} boxShadow>
         <Stack spacing={2}>
           {loading && <Alert severity="info">Loading product…</Alert>}

@@ -824,6 +824,8 @@ export default function StoreUpsert() {
                       fullWidth
                       value={form.service_charge_type || ''}
                       onChange={(e) => handleField('service_charge_type', e.target.value)}
+                      disabled={form.menu_source === 'petpooja'}
+                      helperText={form.menu_source === 'petpooja' ? 'Synced from Petpooja for linked restaurants.' : undefined}
                     >
                       <MenuItem value="">None</MenuItem>
                       <MenuItem value="FLAT">Flat (₹)</MenuItem>
@@ -836,7 +838,7 @@ export default function StoreUpsert() {
                       fullWidth
                       value={form.service_charge_value ?? ''}
                       onChange={(e) => handleField('service_charge_value', e.target.value)}
-                      disabled={!form.service_charge_type}
+                      disabled={!form.service_charge_type || form.menu_source === 'petpooja'}
                     />
                   </Stack>
                   <TextField

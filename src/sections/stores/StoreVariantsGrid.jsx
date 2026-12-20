@@ -8,7 +8,6 @@ import { enqueueSnackbar } from 'notistack';
 import {
   Alert,
   Autocomplete,
-  Avatar,
   Box,
   Button,
   Checkbox,
@@ -17,7 +16,6 @@ import {
   Divider,
   Link as LinkMui,
   MenuItem,
-  Popover,
   Stack,
   Table,
   TableBody,
@@ -38,6 +36,8 @@ import { formatINR } from 'utils/currency';
 import { downloadCsv, storeVariantsToCsv } from 'utils/storeVariantCsv';
 import StoreVariantsBulkUpdatePanel from 'sections/stores/StoreVariantsBulkUpdatePanel';
 import CsvJobsList from 'sections/csv/CsvJobsList';
+import RestaurantListingTable from 'sections/stores/RestaurantListingTable';
+import { getProductName, getThumbUrl, ProductThumb, stockLabel } from 'sections/stores/ListingThumb';
 
 const DEFAULT_LIMIT = 10;
 
@@ -56,8 +56,7 @@ function mergeQuery(searchParams, patch) {
   const sp = new URLSearchParams(searchParams?.toString() || '');
   for (const [key, value] of Object.entries(patch)) {
     const empty = value == null || value === '';
-    const skipDefault =
-      (key === 'page' && Number(value) === 1) || (key === 'limit' && Number(value) === DEFAULT_LIMIT);
+    const skipDefault = (key === 'page' && Number(value) === 1) || (key === 'limit' && Number(value) === DEFAULT_LIMIT);
     if (empty || skipDefault) sp.delete(key);
     else sp.set(key, String(value));
   }
@@ -65,79 +64,7 @@ function mergeQuery(searchParams, patch) {
   return sp.toString();
 }
 
-const getThumbUrl = (item) => {
-  const images = item?.product_variant?.product?.images;
-  if (!Array.isArray(images) || !images.length) return null;
-  const img = images[0];
-  return typeof img === 'string' ? img : img?.thumb_url || img?.url || null;
-};
-
-const getProductName = (item) => item?.product_variant?.product?.name || '—';
-
-function ProductThumb({ url, name }) {
-  const [anchorEl, setAnchorEl] = useState(null);
-
-  if (!url) {
-    return (
-      <Avatar variant="rounded" sx={{ width: 40, height: 40, fontSize: 14 }}>
-        {(name || '?').slice(0, 1).toUpperCase()}
-      </Avatar>
-    );
-  }
-
-  const open = Boolean(anchorEl);
-
-  return (
-    <Box
-      onMouseEnter={(e) => setAnchorEl(e.currentTarget)}
-      onMouseLeave={() => setAnchorEl(null)}
-      sx={{ display: 'inline-flex', cursor: 'zoom-in' }}
-    >
-      <Avatar src={url} alt={name || ''} variant="rounded" sx={{ width: 40, height: 40 }} />
-      <Popover
-        open={open}
-        anchorEl={anchorEl}
-        sx={{ pointerEvents: 'none' }}
-        anchorOrigin={{ vertical: 'center', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'center', horizontal: 'left' }}
-        disableRestoreFocus
-        slotProps={{
-          paper: {
-            sx: { p: 0.5, overflow: 'hidden', boxShadow: 6 }
-          }
-        }}
-      >
-        <Box
-          component="img"
-          src={url}
-          alt={name || ''}
-          sx={{
-            display: 'block',
-            maxWidth: 280,
-            maxHeight: 280,
-            width: 'auto',
-            height: 'auto',
-            objectFit: 'contain'
-          }}
-        />
-      </Popover>
-    </Box>
-  );
-}
-
-ProductThumb.propTypes = {
-  url: PropTypes.string,
-  name: PropTypes.string
-};
-
-function stockLabel(status) {
-  if (status === 'OUT_OF_STOCK') return 'Out';
-  if (status === 'IN_STOCK') return 'In';
-  if (status === 'PREORDER') return 'Preorder';
-  return status || '—';
-}
-
-export default function StoreVariantsGrid({ storeId, isDemo = false, hideBulkPanels = false }) {
+export default function StoreVariantsGrid({ storeId, isDemo = false, hideBulkPanels = false, isRestaurant = false }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -366,9 +293,7 @@ export default function StoreVariantsGrid({ storeId, isDemo = false, hideBulkPan
 
   return (
     <Stack spacing={2}>
-      <MainCard
-        secondary={filterBar}
-      >
+      <MainCard secondary={filterBar}>
         {isDemo && (
           <Alert severity="info" sx={{ mb: 2 }}>
             Bulk listing update is only available for live stores. Download still works.
@@ -390,109 +315,97 @@ export default function StoreVariantsGrid({ storeId, isDemo = false, hideBulkPan
         )}
         {!loading && !error && items.length > 0 && (
           <Stack>
-            <TableContainer>
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell padding="checkbox">
-                      <Checkbox
-                        size="small"
-                        indeterminate={someSelected}
-                        checked={allSelected}
-                        onChange={toggleAll}
-                      />
-                    </TableCell>
-                    <TableCell>Image</TableCell>
-                    <TableCell>Product</TableCell>
-                    <TableCell>SKU</TableCell>
-                    <TableCell>Listing</TableCell>
-                    <TableCell align="right">MRP</TableCell>
-                    <TableCell align="right">Price</TableCell>
-                    <TableCell>Stock</TableCell>
-                    <TableCell align="right">Max / order</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {items.map((item) => {
-                    const name = getProductName(item);
-                    const sku = item?.product_variant?.sku;
-                    const productId = item?.product_variant?.product?.id || item?.product_variant?.product_id;
-                    const variantId = item?.product_variant?.id || item?.variant_id;
-                    const listing = item?.status || '—';
-                    const stock = item?.stock_status;
-                    return (
-                      <TableRow key={item.id} hover selected={selected.includes(item.id)}>
-                        <TableCell padding="checkbox">
-                          <Checkbox
-                            size="small"
-                            checked={selected.includes(item.id)}
-                            onChange={() => toggleOne(item.id)}
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <ProductThumb url={getThumbUrl(item)} name={name} />
-                        </TableCell>
-                        <TableCell>
-                          {productId ? (
-                            <LinkMui
-                              component={Link}
-                              href={`/products/${productId}`}
-                              underline="hover"
-                              variant="body2"
-                            >
-                              {name}
-                            </LinkMui>
-                          ) : (
-                            <Typography variant="body2">{name}</Typography>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          {variantId && sku ? (
-                            <LinkMui
-                              component={Link}
-                              href={`/product-variants/${variantId}`}
-                              underline="hover"
-                              variant="body2"
-                            >
-                              {sku}
-                            </LinkMui>
-                          ) : (
-                            <Typography variant="body2">{sku || '—'}</Typography>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <Chip
-                            size="small"
-                            variant="outlined"
-                            color={listing === 'ACTIVE' ? 'success' : 'default'}
-                            label={listing}
-                          />
-                        </TableCell>
-                        <TableCell align="right">
-                          <Typography variant="body2" color="text.secondary">
-                            {formatINR(item?.mrp_cents)}
-                          </Typography>
-                        </TableCell>
-                        <TableCell align="right">
-                          <Typography variant="body2">{formatINR(item?.price_cents)}</Typography>
-                        </TableCell>
-                        <TableCell>
-                          <Chip
-                            size="small"
-                            variant="light"
-                            color={stock === 'IN_STOCK' || stock === 'PREORDER' ? 'success' : 'default'}
-                            label={stockLabel(stock)}
-                          />
-                        </TableCell>
-                        <TableCell align="right">
-                          <Typography variant="body2">{item?.max_per_order ?? '—'}</Typography>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </TableContainer>
+            {isRestaurant ? (
+              <RestaurantListingTable
+                storeId={storeId}
+                items={items}
+                selected={selected}
+                allSelected={allSelected}
+                someSelected={someSelected}
+                onToggleAll={toggleAll}
+                onToggleOne={toggleOne}
+              />
+            ) : (
+              <TableContainer>
+                <Table size="small">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell padding="checkbox">
+                        <Checkbox size="small" indeterminate={someSelected} checked={allSelected} onChange={toggleAll} />
+                      </TableCell>
+                      <TableCell>Image</TableCell>
+                      <TableCell>Product</TableCell>
+                      <TableCell>SKU</TableCell>
+                      <TableCell>Listing</TableCell>
+                      <TableCell align="right">MRP</TableCell>
+                      <TableCell align="right">Price</TableCell>
+                      <TableCell>Stock</TableCell>
+                      <TableCell align="right">Max / order</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {items.map((item) => {
+                      const name = getProductName(item);
+                      const sku = item?.product_variant?.sku;
+                      const productId = item?.product_variant?.product?.id || item?.product_variant?.product_id;
+                      const variantId = item?.product_variant?.id || item?.variant_id;
+                      const listing = item?.status || '—';
+                      const stock = item?.stock_status;
+                      return (
+                        <TableRow key={item.id} hover selected={selected.includes(item.id)}>
+                          <TableCell padding="checkbox">
+                            <Checkbox size="small" checked={selected.includes(item.id)} onChange={() => toggleOne(item.id)} />
+                          </TableCell>
+                          <TableCell>
+                            <ProductThumb url={getThumbUrl(item)} name={name} />
+                          </TableCell>
+                          <TableCell>
+                            {productId ? (
+                              <LinkMui component={Link} href={`/products/${productId}`} underline="hover" variant="body2">
+                                {name}
+                              </LinkMui>
+                            ) : (
+                              <Typography variant="body2">{name}</Typography>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {variantId && sku ? (
+                              <LinkMui component={Link} href={`/product-variants/${variantId}`} underline="hover" variant="body2">
+                                {sku}
+                              </LinkMui>
+                            ) : (
+                              <Typography variant="body2">{sku || '—'}</Typography>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <Chip size="small" variant="outlined" color={listing === 'ACTIVE' ? 'success' : 'default'} label={listing} />
+                          </TableCell>
+                          <TableCell align="right">
+                            <Typography variant="body2" color="text.secondary">
+                              {formatINR(item?.mrp_cents)}
+                            </Typography>
+                          </TableCell>
+                          <TableCell align="right">
+                            <Typography variant="body2">{formatINR(item?.price_cents)}</Typography>
+                          </TableCell>
+                          <TableCell>
+                            <Chip
+                              size="small"
+                              variant="light"
+                              color={stock === 'IN_STOCK' || stock === 'PREORDER' ? 'success' : 'default'}
+                              label={stockLabel(stock)}
+                            />
+                          </TableCell>
+                          <TableCell align="right">
+                            <Typography variant="body2">{item?.max_per_order ?? '—'}</Typography>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
             <Divider />
             <Box sx={{ pt: 2 }}>
               <TablePagination
@@ -544,5 +457,6 @@ export default function StoreVariantsGrid({ storeId, isDemo = false, hideBulkPan
 StoreVariantsGrid.propTypes = {
   storeId: PropTypes.string,
   isDemo: PropTypes.bool,
-  hideBulkPanels: PropTypes.bool
+  hideBulkPanels: PropTypes.bool,
+  isRestaurant: PropTypes.bool
 };

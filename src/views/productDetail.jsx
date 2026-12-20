@@ -26,6 +26,7 @@ import { ProductAttrsView } from './productAttributes';
 import ProductVariantsView from './productVariants';
 import CompatibleProductsSection from 'sections/compatibility/CompatibleProductsSection';
 import { HomeOutlined } from '@ant-design/icons';
+import PetpoojaManagedAlert from 'components/PetpoojaManagedAlert';
 
 const safe = (v) => (v === null || v === undefined || v === '' ? '—' : String(v));
 
@@ -112,6 +113,7 @@ export default function ProductDetail() {
   return (
     <>
       <Breadcrumbs custom heading={breadcrumb.heading} links={breadcrumb.links} />
+      <PetpoojaManagedAlert record={data} routeId={id} kind="dish" sx={{ mb: 2 }} />
       <MainCard border={false} boxShadow>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
           {/* Left summary */}
