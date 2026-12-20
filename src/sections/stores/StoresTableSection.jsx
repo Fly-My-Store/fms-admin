@@ -10,7 +10,7 @@ import Typography from '@mui/material/Typography';
 import Tooltip from '@mui/material/Tooltip';
 import { EnvironmentOutlined } from '@ant-design/icons';
 import BasicReactTable from 'components/tables/basicTable';
-import { TABLE_STATUS } from 'utils/constants';
+import { TABLE_STATUS, storeTypeLabel } from 'utils/constants';
 import IconButton from 'components/@extended/IconButton';
 import { useCan } from 'hooks/useCan';
 import {
@@ -162,6 +162,28 @@ export default function StoresTableSection({
                   </Typography>
                 ) : null}
               </Stack>
+            </Stack>
+          );
+        },
+      },
+      {
+        header: 'Type',
+        id: 'store_type',
+        cell: ({ row }) => {
+          const data = row.original;
+          return (
+            <Stack spacing={0.25} alignItems="flex-start">
+              <Chip
+                size="small"
+                variant={data.store_type ? 'light' : 'outlined'}
+                color={data.store_type ? 'primary' : 'default'}
+                label={storeTypeLabel(data.store_type)}
+              />
+              {data.store_type === 'restaurant' && data.menu_source === 'petpooja' ? (
+                <Typography variant="caption" color="text.secondary">
+                  Petpooja
+                </Typography>
+              ) : null}
             </Stack>
           );
         },

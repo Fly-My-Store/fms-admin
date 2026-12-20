@@ -21,6 +21,7 @@ import StoreSupportTicketsCard from 'sections/stores/StoreSupportTicketsCard';
 import SellerKycDocumentsPanel from 'sections/seller-documents/SellerKycDocumentsPanel';
 import PharmacyLicenseReviewPanel from 'sections/seller-documents/PharmacyLicenseReviewPanel';
 import StoreDetailSidebar from 'sections/stores/detail/StoreDetailSidebar';
+import StoreRestaurantSettingsCard from 'sections/stores/detail/StoreRestaurantSettingsCard';
 import StoreVariantsTab from 'sections/stores/detail/StoreVariantsTab';
 import StoreBulkUploadTab from 'sections/stores/detail/StoreBulkUploadTab';
 import StoreRestaurantMenuTab from 'sections/stores/detail/StoreRestaurantMenuTab';
@@ -201,6 +202,11 @@ export default function StoreDetailView() {
                 onToggleOpen={handleToggleOpen}
                 togglingOpen={togglingOpen}
               />
+              {isRestaurant ? (
+                <Box sx={{ mt: 2 }}>
+                  <StoreRestaurantSettingsCard store={data} />
+                </Box>
+              ) : null}
             </Grid>
 
             <Grid size={{ xs: 12, md: 8, lg: 9 }}>

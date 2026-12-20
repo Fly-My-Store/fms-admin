@@ -12,10 +12,10 @@ export default function StoreVariantsTab({ storeId, isDemo, isRestaurant }) {
     return (
       <Stack spacing={2}>
         <Alert severity="info">
-          For restaurant menus, use the <strong>Menu</strong> tab (CSV export / update / import).
-          This grid is a read-only peek at listings — do not use grocery bulk import here.
+          For restaurant menus, use the <strong>Menu</strong> tab (CSV export / update / import). Click a dish to see
+          its price, packing, GST and Petpooja details.
         </Alert>
-        <StoreVariantsGrid storeId={storeId} isDemo={isDemo} hideBulkPanels />
+        <StoreVariantsGrid storeId={storeId} isDemo={isDemo} hideBulkPanels isRestaurant />
       </Stack>
     );
   }

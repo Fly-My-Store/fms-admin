@@ -40,3 +40,5 @@ export const approveStoreListingCsv = (storeId, subId) => patch(`admin/listings-
 
 export const rejectStoreListingCsv = (storeId, subId, reviewer_note) =>
   patch(`admin/listings-inventory/stores/${storeId}/listing-csv/${subId}/reject`, { reviewer_note });
+
+export const getStoreVariant = (storeVariantId) => get(`admin/listings-inventory/store-variants/${storeVariantId}`);

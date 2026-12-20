@@ -26,6 +26,7 @@ import {
   TextField,
   Typography
 } from '@mui/material';
+import PetpoojaManagedAlert from 'components/PetpoojaManagedAlert';
 
 const RECORD_STATUS_LIST = [
   { value: 1, label: 'ACTIVE' },
@@ -296,6 +297,7 @@ export default function VariantUpsert() {
   return (
     <>
       <Breadcrumbs custom heading={breadcrumb.heading} links={breadcrumb.links} />
+      <PetpoojaManagedAlert record={variant} routeId={id} kind="variant" sx={{ mb: 2 }} />
       <MainCard border={false} boxShadow>
         <Stack spacing={2}>
           {/* Context bar */}

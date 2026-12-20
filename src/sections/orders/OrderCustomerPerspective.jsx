@@ -64,12 +64,23 @@ export default function OrderCustomerPerspective({ order, onInvoiceMessage }) {
           </Alert>
         ) : null}
         {partialView?.deferredRefund && !summary.show_refund_card ? (
-          <Alert severity="info">
-            Partial adjustment · refund {formatINR(partialView.refundCents)} after delivery
-          </Alert>
+          <Alert severity="info">Partial adjustment · refund {formatINR(partialView.refundCents)} after delivery</Alert>
         ) : null}
 
         <MoneyRow label="Items total" cents={pricing.items_total_cents ?? order?.items_total_cents} />
+        <MoneyRow
+          label="Packing"
+          cents={Number(pricing.restaurant_packing_cents ?? pricing.packing_cents ?? 0) + Number(pricing.restaurant_packing_tax_cents || 0)}
+          hideZero
+        />
+        <MoneyRow
+          label="Restaurant service charge"
+          cents={
+            Number(pricing.restaurant_service_charge_cents ?? pricing.service_charge_cents ?? 0) +
+            Number(pricing.restaurant_service_charge_tax_cents || 0)
+          }
+          hideZero
+        />
         <MoneyRow label="Delivery fee" cents={pricing.delivery_fee_cents} hideZero />
         <MoneyRow label="Km surcharge" cents={pricing.km_surcharge_cents} hideZero />
         <MoneyRow label="Platform fee" cents={pricing.platform_fee_cents} hideZero />
@@ -93,12 +104,7 @@ export default function OrderCustomerPerspective({ order, onInvoiceMessage }) {
         <MoneyDivider />
         <Typography variant="subtitle2">Invoices</Typography>
         <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-          <Button
-            size="small"
-            variant="outlined"
-            onClick={handleOpenFeesInvoice}
-            disabled={!feesAvailable || feesLoading}
-          >
+          <Button size="small" variant="outlined" onClick={handleOpenFeesInvoice} disabled={!feesAvailable || feesLoading}>
             {feesLoading ? 'Generating…' : 'Fees invoice'}
           </Button>
           {order?.store_invoice_url ? (

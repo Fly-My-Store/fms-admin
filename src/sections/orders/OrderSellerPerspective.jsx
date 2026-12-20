@@ -17,8 +17,7 @@ export default function OrderSellerPerspective({ order }) {
   const earnings = order?.earnings || {};
   const d = earnings.deductions || {};
   const isCancelledPayout = earnings.payout_status === 'cancelled';
-  const gstTotal =
-    Number(d.platform_gst_cents || 0) + Number(d.delivery_gst_cents || 0) + Number(d.gateway_gst_cents || 0);
+  const gstTotal = Number(d.platform_gst_cents || 0) + Number(d.delivery_gst_cents || 0) + Number(d.gateway_gst_cents || 0);
   const hasFees =
     Number(d.platform_fee_cents || 0) > 0 ||
     Number(d.delivery_commission_cents || 0) > 0 ||
@@ -32,13 +31,21 @@ export default function OrderSellerPerspective({ order }) {
         {isCancelledPayout ? (
           <Alert severity="warning">
             Order cancelled — no payout.
-            {Number(earnings.original_net_payout_cents) > 0
-              ? ` Would have been ${formatINR(earnings.original_net_payout_cents)}.`
-              : ''}
+            {Number(earnings.original_net_payout_cents) > 0 ? ` Would have been ${formatINR(earnings.original_net_payout_cents)}.` : ''}
           </Alert>
         ) : null}
 
         <MoneyRow label="Items total" cents={earnings.items_total_cents ?? order?.items_total_cents} />
+        <MoneyRow
+          label="Packing"
+          cents={Number(earnings.restaurant_packing_cents || 0) + Number(earnings.restaurant_packing_tax_cents || 0)}
+          hideZero
+        />
+        <MoneyRow
+          label="Restaurant service charge"
+          cents={Number(earnings.restaurant_service_charge_cents || 0) + Number(earnings.restaurant_service_charge_tax_cents || 0)}
+          hideZero
+        />
         {surgeLines.map((row) => (
           <MoneyRow key={row.scope} label={row.label} cents={row.cents} />
         ))}

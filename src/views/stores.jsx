@@ -8,7 +8,7 @@ import { actions as sellersStores } from 'store/sellersStores/slice';
 import StoresTableSection from 'sections/stores/StoresTableSection';
 import useUrlFilters from 'hooks/useUrlFilters';
 import { useRouter } from 'next/navigation';
-import { STORE_STATUS } from 'utils/constants';
+import { STORE_STATUS, STORE_TYPE_LABELS } from 'utils/constants';
 import { adminOpenBlockedReason } from 'utils/storeAvailability';
 import { downloadStoresCsv, updateStore } from 'api/sellersStores';
 
@@ -25,10 +25,17 @@ const KYB_OPTIONS = [
   { value: 'REJECTED', label: 'Rejected' }
 ];
 
+const STORE_TYPE_OPTIONS = [
+  { value: '', label: 'All' },
+  { value: 'general', label: 'General' },
+  ...Object.entries(STORE_TYPE_LABELS).map(([value, label]) => ({ value, label }))
+];
+
 const FILTER_DEFAULTS = {
   q: '',
   status: '',
   kyb_status: '',
+  store_type: '',
   page: 1,
   limit: 20
 };
@@ -64,13 +71,14 @@ export function StoresView() {
     dir: 'DESC',
     ...(f.q ? { q: f.q } : {}),
     ...(f.status ? { status: f.status } : {}),
-    ...(f.kyb_status ? { kyb_status: f.kyb_status } : {})
+    ...(f.kyb_status ? { kyb_status: f.kyb_status } : {}),
+    ...(f.store_type ? { store_type: f.store_type } : {})
   });
 
   useEffect(() => {
     dispatch(sellersStores.storesListRequest({ params: buildParams(applied) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dispatch, urlKey, applied.page, applied.limit, applied.q, applied.status, applied.kyb_status]);
+  }, [dispatch, urlKey, applied.page, applied.limit, applied.q, applied.status, applied.kyb_status, applied.store_type]);
 
   useEffect(() => {
     setSearchQuery(applied.q || '');
@@ -86,7 +94,8 @@ export function StoresView() {
     applySearch({
       q: searchQuery.trim(),
       status: draft.status,
-      kyb_status: draft.kyb_status
+      kyb_status: draft.kyb_status,
+      store_type: draft.store_type
     });
   };
 
@@ -192,6 +201,20 @@ export function StoresView() {
         placeholder="Name, slug, code, phone…"
         sx={{ minWidth: 220 }}
       />
+      <TextField
+        select
+        size="small"
+        label="Type"
+        value={draft.store_type}
+        onChange={(e) => setDraft({ store_type: e.target.value })}
+        sx={{ minWidth: 140 }}
+      >
+        {STORE_TYPE_OPTIONS.map((o) => (
+          <MenuItem key={o.value || 'all'} value={o.value}>
+            {o.label}
+          </MenuItem>
+        ))}
+      </TextField>
       <TextField
         select
         size="small"
