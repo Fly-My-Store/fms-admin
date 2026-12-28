@@ -40,6 +40,8 @@ import RestaurantListingTable from 'sections/stores/RestaurantListingTable';
 import { getProductName, getThumbUrl, ProductThumb, stockLabel } from 'sections/stores/ListingThumb';
 
 const DEFAULT_LIMIT = 10;
+/** "Listing" filter value for dishes hidden because Petpooja sent a missing tax. */
+const HIDDEN_LISTING = 'HIDDEN';
 
 function parseLimit(raw) {
   const n = Number(raw);
@@ -134,7 +136,7 @@ export default function StoreVariantsGrid({ storeId, isDemo = false, hideBulkPan
         limit: pageSize,
         ...(q ? { q } : {}),
         ...(stockStatus ? { stock_status: stockStatus } : {}),
-        ...(listingStatus ? { status: listingStatus } : {}),
+        ...(listingStatus === HIDDEN_LISTING ? { hidden: 1 } : listingStatus ? { status: listingStatus } : {}),
         ...(categoryId ? { category_id: categoryId } : {})
       });
       const list = Array.isArray(resp?.data) ? resp.data : [];
@@ -274,6 +276,7 @@ export default function StoreVariantsGrid({ storeId, isDemo = false, hideBulkPan
         <MenuItem value="">All</MenuItem>
         <MenuItem value="ACTIVE">Active</MenuItem>
         <MenuItem value="INACTIVE">Inactive</MenuItem>
+        {isRestaurant ? <MenuItem value={HIDDEN_LISTING}>Hidden: tax not found</MenuItem> : null}
       </TextField>
       <Button variant="outlined" size="small" onClick={handleSearch}>
         Search

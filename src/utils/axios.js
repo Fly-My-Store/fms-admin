@@ -23,6 +23,8 @@ axiosServices.interceptors.request.use(
       const token = localStorage.getItem(STORAGE_KEYS.TOKEN);
       if (token) config.headers['Authorization'] = `Bearer ${token}`;
     }
+    // Admin shows GST on items as its own line; without it the item total includes the GST.
+    config.headers['X-Item-Gst'] = '1';
     return config;
   },
   (error) => Promise.reject(error)

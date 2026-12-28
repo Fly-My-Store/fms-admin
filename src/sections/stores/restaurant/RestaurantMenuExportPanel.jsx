@@ -36,7 +36,8 @@ export default function RestaurantMenuExportPanel({ storeId, isDemo, onQueued })
     <Stack spacing={1.5}>
       <Typography variant="body2" color="text.secondary">
         One row per dish variant. Columns: listing_id, section, dish_name, variant_name, dietary,
-        price_rupee, packing_rupee, gst_percent, description, stock_status, record_status.
+        price_rupee, packing_rupee, gsts, tax_inclusive, description, image_url, stock_status, record_status. Prices are
+        without GST, so an export can be uploaded again without changing prices.
       </Typography>
       <Button variant="contained" onClick={handleExport} disabled={busy} sx={{ alignSelf: 'flex-start' }}>
         {busy ? 'Queuing…' : 'Export menu CSV'}

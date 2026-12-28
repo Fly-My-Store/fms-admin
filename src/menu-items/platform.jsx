@@ -181,6 +181,7 @@ const platformMenuGroups = [
         action: 'modify',
         chip: newChip
       },
+      { id: 'taxes', title: 'taxes', type: 'item', url: '/taxes', icon: icons.CalculatorOutlined, perm: 'tax', action: 'read', chip: newChip },
       {
         id: 'attribute-defs',
         title: 'attribute-defs',

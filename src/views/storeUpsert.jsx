@@ -129,7 +129,8 @@ const EMPTY = {
   store_type: '',
   petpooja_rest_id: '',
   menu_source: 'manual',
-  gst_percent: 5,
+  gst_liability: 'restaurant',
+  tcs_percent: 0,
   service_charge_type: '',
   service_charge_value: '',
   packing_applicable_on: 'NONE',
@@ -240,7 +241,8 @@ export default function StoreUpsert() {
       store_type: data.store_type || '',
       petpooja_rest_id: data.petpooja_rest_id || '',
       menu_source: data.menu_source || 'manual',
-      gst_percent: data.gst_percent ?? 5,
+      gst_liability: data.gst_liability || 'restaurant',
+      tcs_percent: data.tcs_percent != null ? Number(data.tcs_percent) : 0,
       service_charge_type: data.service_charge_type || '',
       service_charge_value: data.service_charge_type === 'FLAT'
         ? (data.service_charge_value != null ? Number(data.service_charge_value) / 100 : '')
@@ -549,7 +551,6 @@ export default function StoreUpsert() {
         'store_type',
         'petpooja_rest_id',
         'menu_source',
-        'gst_percent',
         'service_charge_type',
         'logo_url',
         'logo_thumb_url'
@@ -565,7 +566,9 @@ export default function StoreUpsert() {
         store_type: form.store_type || null,
         petpooja_rest_id: form.petpooja_rest_id || null,
         menu_source: form.store_type === 'restaurant' ? (form.menu_source || 'manual') : 'manual',
-        gst_percent: form.store_type === 'restaurant' ? toNumOrNull(form.gst_percent) ?? 5 : toNumOrNull(form.gst_percent),
+        ...(form.store_type === 'restaurant'
+          ? { gst_liability: form.gst_liability || 'restaurant', tcs_percent: toNumOrNull(form.tcs_percent) ?? 0 }
+          : {}),
         service_charge_type: form.store_type === 'restaurant' ? (form.service_charge_type || null) : null,
         service_charge_value: form.store_type === 'restaurant' && form.service_charge_type
           ? (form.service_charge_type === 'FLAT'
@@ -807,15 +810,38 @@ export default function StoreUpsert() {
                     onChange={(e) => handleField('petpooja_rest_id', e.target.value)}
                     helperText="Unique restaurant id from Petpooja. Required for sync."
                   />
-                  <TextField
-                    size="small"
-                    label="Default GST %"
-                    type="number"
-                    fullWidth
-                    value={form.gst_percent ?? 5}
-                    onChange={(e) => handleField('gst_percent', e.target.value)}
-                    helperText="Restaurant default is 5 (2.5 CGST + 2.5 SGST)"
-                  />
+                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                    <TextField
+                      select
+                      size="small"
+                      label="Food GST paid by"
+                      fullWidth
+                      value={form.gst_liability || 'restaurant'}
+                      onChange={(e) => handleField('gst_liability', e.target.value)}
+                      helperText={
+                        form.gst_liability === 'platform'
+                          ? 'FlyMyStore keeps the food GST from the payout and pays it.'
+                          : 'The restaurant gets the food GST in its payout and pays it.'
+                      }
+                    >
+                      <MenuItem value="restaurant">Restaurant</MenuItem>
+                      <MenuItem value="platform">Platform</MenuItem>
+                    </TextField>
+                    <TextField
+                      size="small"
+                      label="TCS %"
+                      type="number"
+                      fullWidth
+                      value={form.tcs_percent ?? 0}
+                      onChange={(e) => handleField('tcs_percent', e.target.value)}
+                      disabled={form.gst_liability === 'platform'}
+                      helperText={
+                        form.gst_liability === 'platform'
+                          ? 'TCS is not deducted when the platform pays the GST'
+                          : 'Deducted from the payout, on food without GST. 0 means no TCS.'
+                      }
+                    />
+                  </Stack>
                   <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                     <TextField
                       select

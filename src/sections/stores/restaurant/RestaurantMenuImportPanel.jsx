@@ -10,6 +10,7 @@ import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { InboxOutlined } from '@ant-design/icons';
+import GstHelp from './RestaurantMenuGstHelp';
 import ImageHelp from './RestaurantMenuImageHelp';
 import { enqueueCsvJobWithFile } from 'api/csvJobs';
 import {
@@ -110,9 +111,11 @@ export default function RestaurantMenuImportPanel({ storeId, isDemo, isPetpooja,
     <Stack spacing={2}>
       <Alert severity="info">
         Creates dishes and variants for manual restaurants. Leave <strong>listing_id</strong> empty.
-        Rows with the same section + dish_name become one dish with multiple variants. Prices are
-        tax-inclusive; packing_rupee is per-variant line packing.
+        Rows with the same section + dish_name become one dish with multiple variants.
+        packing_rupee is per-variant line packing.
       </Alert>
+
+      <GstHelp />
 
       <ImageHelp />
 

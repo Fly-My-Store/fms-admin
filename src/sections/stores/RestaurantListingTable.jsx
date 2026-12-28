@@ -19,6 +19,7 @@ import {
 import { WarningOutlined } from '@ant-design/icons';
 import { formatINR } from 'utils/currency';
 import { getProductName, getThumbUrl, ProductThumb, stockLabel } from 'sections/stores/ListingThumb';
+import { gstRowsText } from 'utils/gstRows';
 import { dietaryLabel, isPackingSuspicious, variantLabel } from 'utils/restaurantListing';
 
 function SourceChip({ editability }) {
@@ -48,7 +49,7 @@ export default function RestaurantListingTable({ storeId, items, selected, allSe
             <TableCell>Dietary</TableCell>
             <TableCell align="right">Price</TableCell>
             <TableCell align="right">Packing</TableCell>
-            <TableCell align="right">GST %</TableCell>
+            <TableCell>GST</TableCell>
             <TableCell>Stock</TableCell>
             <TableCell>Listing</TableCell>
             <TableCell>Source</TableCell>
@@ -61,7 +62,6 @@ export default function RestaurantListingTable({ storeId, items, selected, allSe
             const product = pv?.product;
             const packing = Number(item?.packing_cents ?? pv?.packing_cents ?? 0);
             const suspicious = isPackingSuspicious(item?.price_cents, packing);
-            const gst = pv?.gst_percent ?? product?.gst_percent;
             const stock = item?.stock_status;
             const open = () => router.push(`/stores/${storeId}/dishes/${item.id}`);
             return (
@@ -76,6 +76,7 @@ export default function RestaurantListingTable({ storeId, items, selected, allSe
                   <Typography variant="body2" color="primary">
                     {name}
                   </Typography>
+                  {item?.hidden_reason ? <Chip size="small" color="error" variant="light" label="Hidden: tax not found in Petpooja" /> : null}
                 </TableCell>
                 <TableCell>
                   <Typography variant="body2">{product?.menu_section?.name || '—'}</Typography>
@@ -103,8 +104,11 @@ export default function RestaurantListingTable({ storeId, items, selected, allSe
                     </Typography>
                   </Stack>
                 </TableCell>
-                <TableCell align="right">
-                  <Typography variant="body2">{gst != null ? `${Number(gst)}%` : '—'}</Typography>
+                <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                  <Typography variant="body2">
+                    {item?.hidden_reason ? '—' : gstRowsText(item?.taxes)}
+                    {item?.taxes?.length ? (item.tax_inclusive ? ' (in price)' : ' (added)') : ''}
+                  </Typography>
                 </TableCell>
                 <TableCell>
                   <Chip
