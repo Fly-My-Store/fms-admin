@@ -26,7 +26,7 @@ import StoreVariantsTab from 'sections/stores/detail/StoreVariantsTab';
 import StoreBulkUploadTab from 'sections/stores/detail/StoreBulkUploadTab';
 import StoreRestaurantMenuTab from 'sections/stores/detail/StoreRestaurantMenuTab';
 import { getStore, updateStore } from 'api/sellersStores';
-import { adminOpenBlockedReason } from 'utils/storeAvailability';
+import { adminOpenBlockedReason, isStoreTurnedOff } from 'utils/storeAvailability';
 
 const TAB_IDS = ['orders', 'menu', 'variants', 'bulk-upload', 'seller', 'location', 'verification', 'pharmacy', 'payouts', 'support'];
 
@@ -145,7 +145,10 @@ export default function StoreDetailView() {
           return;
         }
       }
-      const confirmMsg = is_open
+      const turningOn = is_open && isStoreTurnedOff(data);
+      const confirmMsg = turningOn
+        ? 'Turn this store on? It will take orders during its weekly hours.'
+        : is_open
         ? 'Open this store until the next schedule close (full remaining window)?'
         : 'Close this store until the next schedule open (full remaining window)?';
       if (typeof window !== 'undefined' && !window.confirm(confirmMsg)) return;
@@ -160,7 +163,7 @@ export default function StoreDetailView() {
           setData((d) => (d ? { ...d, ...updated } : updated));
         }
         const accepting = Boolean(updated?.accepting_orders ?? updated?.is_open);
-        if (is_open && !accepting) {
+        if (is_open && !accepting && !turningOn) {
           enqueueSnackbar(
             updated?.availability_label || 'Store could not be opened',
             { variant: 'error' },

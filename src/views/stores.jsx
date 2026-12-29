@@ -9,7 +9,7 @@ import StoresTableSection from 'sections/stores/StoresTableSection';
 import useUrlFilters from 'hooks/useUrlFilters';
 import { useRouter } from 'next/navigation';
 import { STORE_STATUS, STORE_TYPE_LABELS } from 'utils/constants';
-import { adminOpenBlockedReason } from 'utils/storeAvailability';
+import { adminOpenBlockedReason, isStoreTurnedOff } from 'utils/storeAvailability';
 import { downloadStoresCsv, updateStore } from 'api/sellersStores';
 
 const STATUS_OPTIONS = [
@@ -141,7 +141,10 @@ export function StoresView() {
           return;
         }
       }
-      const confirmMsg = is_open
+      const turningOn = is_open && isStoreTurnedOff(row);
+      const confirmMsg = turningOn
+        ? 'Turn this store on? It will take orders during its weekly hours.'
+        : is_open
         ? 'Open this store until the next schedule close (full remaining window)?'
         : 'Close this store until the next schedule open (full remaining window)?';
       if (typeof window !== 'undefined' && !window.confirm(confirmMsg)) return;
@@ -161,8 +164,9 @@ export function StoresView() {
           accepting_orders: updated.accepting_orders,
           availability_next_at: updated.availability_next_at,
           temp_override: updated.temp_override,
+          store_enabled: updated.store_enabled,
         }));
-        if (is_open && !accepting) {
+        if (is_open && !accepting && !turningOn) {
           enqueueSnackbar(
             updated.availability_label || 'Store could not be opened',
             { variant: 'error' },

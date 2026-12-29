@@ -1,7 +1,13 @@
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+/** Store switched off (not just outside hours); weekly hours will not reopen it. */
+export function isStoreTurnedOff(store) {
+  return store?.store_enabled === false && !store?.accepting_orders;
+}
+
 export function storeAvailabilityLabel(store) {
   if (!store) return '—';
+  if (isStoreTurnedOff(store)) return 'Store is turned off';
   if (store.availability_label) return store.availability_label;
   if (store.accepting_orders ?? store.is_open) return 'Open for orders';
   return 'Closed for orders';
