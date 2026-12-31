@@ -6,11 +6,10 @@ import { formatINR } from 'utils/currency';
 import { getOrderSurgeBillLines } from 'utils/orderSurgeBill';
 import { MoneyDivider, MoneyRow } from './MoneyRows';
 
-function formatFoodGstPercent(value) {
-  const n = Number(value);
-  if (!Number.isFinite(n)) return '0';
-  const rounded = Math.round(n * 100) / 100;
-  return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+/** Orders from before the GST list only have a percent. */
+function foodGstLabel(earnings) {
+  if (earnings.gst_liability) return 'GST held by the platform';
+  return `GST on food (${Math.round(Number(earnings.food_gst_percent || 0) * 100) / 100}%)`;
 }
 
 export default function OrderSellerPerspective({ order }) {
@@ -36,6 +35,7 @@ export default function OrderSellerPerspective({ order }) {
         ) : null}
 
         <MoneyRow label="Items total" cents={earnings.items_total_cents ?? order?.items_total_cents} />
+        <MoneyRow label="GST on items" cents={earnings.items_gst_cents} hideZero />
         <MoneyRow
           label="Packing"
           cents={Number(earnings.restaurant_packing_cents || 0) + Number(earnings.restaurant_packing_tax_cents || 0)}
@@ -52,7 +52,7 @@ export default function OrderSellerPerspective({ order }) {
         {Number(earnings.food_gst_cents) > 0 ? (
           <>
             <MoneyRow
-              label={`GST on food (${formatFoodGstPercent(earnings.food_gst_percent)}%)`}
+              label={foodGstLabel(earnings)}
               cents={earnings.food_gst_cents}
               negative
             />
@@ -61,6 +61,7 @@ export default function OrderSellerPerspective({ order }) {
             </Typography>
           </>
         ) : null}
+        <MoneyRow label={`TCS (${Number(earnings.tcs_percent || 0)}%)`} cents={earnings.tcs_cents} hideZero negative />
         {hasFees ? (
           <>
             <Typography variant="caption" color="text.secondary">

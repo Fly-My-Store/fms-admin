@@ -22,6 +22,7 @@ export default function OrderCustomerPerspective({ order, onInvoiceMessage }) {
     Number(pricing.platform_gst_cents || 0) +
     Number(pricing.gateway_gst_cents || 0) +
     Number(pricing.service_gst_cents || 0);
+  const itemsGst = Number(pricing.items_gst_cents || 0);
   const surgeLines = getOrderSurgeBillLines(order);
   const status = String(order?.status || '').toUpperCase();
   const feesAvailable = !['CREATED', 'CANCELLED', 'REFUNDED', 'RETURNED'].includes(status);
@@ -68,6 +69,7 @@ export default function OrderCustomerPerspective({ order, onInvoiceMessage }) {
         ) : null}
 
         <MoneyRow label="Items total" cents={pricing.items_total_cents ?? order?.items_total_cents} />
+        <MoneyRow label="GST on items" cents={itemsGst} hideZero />
         <MoneyRow
           label="Packing"
           cents={Number(pricing.restaurant_packing_cents ?? pricing.packing_cents ?? 0) + Number(pricing.restaurant_packing_tax_cents || 0)}
@@ -97,7 +99,7 @@ export default function OrderCustomerPerspective({ order, onInvoiceMessage }) {
         <MoneyRow label="Grand total" cents={pricing.total_cents ?? order?.total_cents} bold />
         {gstTotal > 0 ? (
           <Typography variant="caption" color="text.secondary">
-            Taxes are included. GST {formatINR(gstTotal)}
+            {itemsGst > 0 ? `Fees include GST of ${formatINR(gstTotal)}` : `Taxes are included. GST ${formatINR(gstTotal)}`}
           </Typography>
         ) : null}
 

@@ -10,6 +10,7 @@ import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { InboxOutlined } from '@ant-design/icons';
+import GstHelp from './RestaurantMenuGstHelp';
 import ImageHelp from './RestaurantMenuImageHelp';
 import { enqueueCsvJobWithFile } from 'api/csvJobs';
 import {
@@ -105,6 +106,8 @@ export default function RestaurantMenuUpdatePanel({ storeId, isDemo, isPetpooja,
         appear as an errors CSV on the jobs list. A blank <strong>image_url</strong> keeps the
         current dish image.
       </Alert>
+
+      <GstHelp isUpdate />
 
       <ImageHelp />
 

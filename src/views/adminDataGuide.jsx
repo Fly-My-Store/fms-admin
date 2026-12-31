@@ -19,6 +19,7 @@ import {
 } from '@mui/material';
 import { DownOutlined } from '@ant-design/icons';
 import MainCard from 'components/MainCard';
+import { GST_CSV_EXAMPLES } from 'utils/menuCsvGst';
 
 const SETUP_STEPS = [
   { step: 1, label: 'Attribute definitions', href: '/attribute-defs' },
@@ -518,7 +519,7 @@ Store listing (price + stock) — seller app or admin CSV update`}
             ['MRP / Sale price', 'Catalog anchors only — store listing price is what customers pay'],
             ['Barcode / GTIN', 'Optional; unique if set'],
             ['Status', 'Active'],
-            ['Tax', 'Catalog is tax-inclusive; per-variant GST % is not fully live yet']
+            ['Tax', 'Grocery prices include GST. Restaurant dishes have their own GST, added at checkout.']
           ]}
         />
         <Typography variant="subtitle2" sx={{ mt: 2, mb: 0.5 }}>
@@ -653,12 +654,23 @@ Store listing (price + stock) — seller app or admin CSV update`}
             ['dish_name', 'Dish / product name. Import groups rows by section + dish_name.'],
             ['variant_name', 'Half / Full / Regular / free-form name.'],
             ['dietary', 'veg | non-veg | egg'],
-            ['price_rupee', 'Tax-inclusive selling price in ₹ (> 0).'],
+            ['price_rupee', 'Selling price in ₹ (> 0). tax_inclusive says whether it includes GST.'],
             ['packing_rupee', 'Per-variant line packing ₹ (in addition to store packing when applicable).'],
-            ['gst_percent', 'Optional GST % on the dish/variant (0–100).'],
+            ['gsts', 'GST as name:value, such as cgst:2.5%, sgst:2.5%. Use none for no GST. Required on import; blank keeps the current GST on update.'],
+            ['tax_inclusive', 'TRUE if the typed price includes GST, FALSE if not. Needed whenever a price is given. Prices are always saved without GST.'],
             ['description', 'Dish description (same across variants of a dish).'],
             ['stock_status', 'in / out'],
             ['record_status', '1 active / 2 inactive / 3 archived (update).']
+          ]}
+        />
+        <GuideTable headers={['dish_name', 'price_rupee', 'gsts', 'tax_inclusive', 'Saved as']} rows={GST_CSV_EXAMPLES} />
+        <GuideTable
+          headers={['GST rule', 'Detail']}
+          rows={[
+            ['GST list', 'Catalog → GST list shows every GST and how many dishes use it. Changing a value changes all those dishes for new orders.'],
+            ['Petpooja GST', 'Comes from Petpooja and cannot be edited here. A dish whose tax is missing in Petpooja is hidden from customers.'],
+            ['Food GST paid by', 'Store edit. Restaurant: GST goes to its payout. Platform: FlyMyStore keeps the GST and pays it.'],
+            ['TCS %', 'Store edit. Deducted from the payout only when the restaurant pays the GST. 0 means no TCS.']
           ]}
         />
         <GuideTable
@@ -677,7 +689,8 @@ Store listing (price + stock) — seller app or admin CSV update`}
           items={[
             'Do not use grocery STORE_VARIANT_* CSV jobs or Bulk upload to create restaurant menu dishes.',
             'Do not import or restructure Petpooja menus via CSV — export is for inspection only.',
-            'Prices are tax-inclusive; line packing_rupee stacks with store packing when the store rule applies.'
+            'After an import, check “New GST” in the job summary: a typing mistake such as cgts creates a wrong GST.',
+            'Line packing_rupee stacks with store packing when the store rule applies.'
           ]}
         />
       </Section>
@@ -960,7 +973,6 @@ Store listing (price + stock) — seller app or admin CSV update`}
             'Renaming or deleting live slug screen-guard',
             'Changing how fare inheritance or mixed-cart max/sum works',
             'Needing more than 3 variant axes',
-            'Item-level GST per variant (planned separately)',
             'Changing Screen Guard membership rules (e.g. deep grandchildren)',
             'Renaming permission catalog keys or changing how CRUD maps to APIs'
           ]}

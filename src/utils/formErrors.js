@@ -1,3 +1,5 @@
+import { WEEKDAY_OPTIONS } from './storeHours';
+
 export const STORE_FIELD_LABELS = {
   name: 'Store name',
   slug: 'Store slug',
@@ -39,6 +41,9 @@ export const STORE_FIELD_LABELS = {
 
 export function fieldLabel(key) {
   if (!key) return 'Form';
+  if (key === 'days') return 'Weekly hours';
+  const day = WEEKDAY_OPTIONS.find((d) => key.startsWith(`${d.key}.`));
+  if (day) return `${day.label} ${key.slice(2).replace('_', ' ')}`;
   return STORE_FIELD_LABELS[key] || key.replace(/\./g, ' › ').replace(/_/g, ' ');
 }
 

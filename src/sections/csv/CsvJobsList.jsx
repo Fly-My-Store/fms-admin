@@ -99,6 +99,7 @@ function formatSummary(job) {
   if (s.created) bits.push(`${s.created} created`);
   if (s.updated) bits.push(`${s.updated} updated`);
   if (s.failed) bits.push(`${s.failed} failed`);
+  if (s.created_taxes?.length) bits.push(`New GST: ${s.created_taxes.join(', ')}`);
   return bits.length ? bits.join(' · ') : '—';
 }
 

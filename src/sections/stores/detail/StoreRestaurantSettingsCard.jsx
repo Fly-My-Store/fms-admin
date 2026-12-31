@@ -35,7 +35,8 @@ export default function StoreRestaurantSettingsCard({ store }) {
     >
       <Stack spacing={1.25}>
         {isPetpooja ? <Row label="Petpooja restaurant ID" value={store?.petpooja_rest_id || '—'} /> : null}
-        <Row label="Food GST" value={store?.gst_percent != null ? `${Number(store.gst_percent)}%` : '—'} />
+        <Row label="Food GST paid by" value={store?.gst_liability === 'platform' ? 'Platform' : 'Restaurant'} />
+        {store?.gst_liability === 'platform' ? null : <Row label="TCS" value={`${Number(store?.tcs_percent || 0)}%`} />}
         <Row label="Service charge" value={describeServiceCharge(store)} />
         <Row label="Packing" value={describePackingRule(store)} />
         {isPetpooja ? (

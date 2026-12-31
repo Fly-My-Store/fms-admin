@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
 import { useParams, useRouter } from 'next/navigation';
 import {
@@ -20,7 +20,10 @@ import { DownOutlined } from '@ant-design/icons';
 import Breadcrumbs from 'components/@extended/Breadcrumbs';
 import MainCard from 'components/MainCard';
 import { getStoreVariant } from 'api/listingsInventory';
+import DishGstCard from 'sections/stores/DishGstCard';
+import { useCan } from 'hooks/useCan';
 import { formatINR } from 'utils/currency';
+import { gstRowsText, priceWithGst } from 'utils/gstRows';
 import { dietaryLabel, isPackingSuspicious, variantLabel } from 'utils/restaurantListing';
 
 const safe = (v) => (v === null || v === undefined || v === '' ? '—' : String(v));
@@ -68,16 +71,14 @@ function formatDateTime(value) {
   return Number.isNaN(d.getTime()) ? null : d.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-function percent(value) {
-  return value == null || value === '' ? null : `${Number(value)}%`;
-}
-
 export default function StoreDishDetail() {
   const { id: storeId, dishId } = useParams();
   const router = useRouter();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [version, setVersion] = useState(0);
+  const { canModify } = useCan();
 
   useEffect(() => {
     if (!dishId) return;
@@ -98,6 +99,16 @@ export default function StoreDishDetail() {
     };
   }, [dishId]);
 
+  const reload = useCallback(async () => {
+    try {
+      const res = await getStoreVariant(dishId);
+      setData(res?.data || null);
+      setVersion((n) => n + 1);
+    } catch (e) {
+      setError(e?.message || 'Could not load dish');
+    }
+  }, [dishId]);
+
   const pv = data?.product_variant;
   const product = pv?.product;
   const store = data?.store;
@@ -106,6 +117,9 @@ export default function StoreDishDetail() {
   const packing = Number(data?.packing_cents ?? pv?.packing_cents ?? 0);
   const suspicious = isPackingSuspicious(data?.price_cents, packing);
   const image = (product?.images || [])[0];
+  const taxes = data?.taxes || [];
+  const gstAdded = data?.tax_inclusive === false && taxes.length > 0;
+  const priceForCustomer = gstAdded ? Math.round((priceWithGst(Number(data.price_cents) / 100, taxes) || 0) * 100) : Number(data?.price_cents || 0);
 
   const breadcrumb = useMemo(
     () => ({
@@ -136,6 +150,11 @@ export default function StoreDishDetail() {
         {isPetpooja ? (
           <Alert severity="info">
             This dish is managed by Petpooja. Price, packing, GST, name, section and stock come from Petpooja and can only be changed there.
+          </Alert>
+        ) : null}
+        {data?.hidden_reason ? (
+          <Alert severity="error">
+            Hidden: tax not found in Petpooja. Check this dish&apos;s tax in Petpooja and push the menu again.
           </Alert>
         ) : null}
         {editability?.is_bundle ? (
@@ -208,18 +227,22 @@ export default function StoreDishDetail() {
             <Field label="Packing (per unit)" value={formatINR(packing)} color={suspicious ? 'warning.main' : undefined} />
           </Cell>
           <Cell>
-            <Field label="Customer pays per unit" value={formatINR(data?.customer_unit_cents)} />
+            <Field label="Customer pays per unit" value={formatINR(priceForCustomer + packing)} />
           </Cell>
           <Cell>
             <Field label="MRP" value={data?.mrp_cents != null ? formatINR(data.mrp_cents) : null} />
           </Cell>
           <Cell>
-            <Field label="GST" value={percent(pv?.gst_percent ?? product?.gst_percent)} />
+            <Field label="GST" value={data?.hidden_reason ? null : gstRowsText(taxes)} />
           </Cell>
           <Cell>
-            <Field label="Price includes tax" value={pv?.tax_inclusive === false ? 'No' : 'Yes'} />
+            <Field label="Price includes GST" value={taxes.length ? (gstAdded ? 'No, added at checkout' : 'Yes') : null} />
           </Cell>
         </Section>
+
+        {!editability?.locked && !editability?.is_bundle && canModify('store') ? (
+          <DishGstCard key={version} dish={data} onSaved={reload} />
+        ) : null}
 
         <Section title="Menu">
           <Cell>

@@ -15,6 +15,17 @@ import { buildErrorSummaryMessage, normalizeValidationErrors } from 'utils/formE
 import PharmacyLicenseReviewPanel from 'sections/seller-documents/PharmacyLicenseReviewPanel';
 import SellerKycDocumentsPanel from 'sections/seller-documents/SellerKycDocumentsPanel';
 import StoreLocationPicker from 'sections/stores/StoreLocationPicker';
+import WeeklyHoursFields from 'sections/stores/WeeklyHoursFields';
+import {
+  applyDayToAll,
+  buildWeeklyHoursFromForm,
+  defaultDayHours,
+  defaultWeeklyHours,
+  findSeedDayHours,
+  formatWeeklyHoursSummaryLines,
+  validatePerDayWeeklyHours,
+  weeklyHoursFromStore
+} from 'utils/storeHours';
 
 // MUI
 import {
@@ -61,17 +72,6 @@ function pick(obj, keys) {
 }
 
 // Format time value for Safari compatibility (HH:mm format)
-function formatTimeValue(value) {
-  if (!value) return '';
-  const str = String(value);
-  // If already in HH:mm format, return as is
-  if (TIME_RE.test(str)) return str.slice(0, 5);
-  // If it's a time string like "09:00:00", extract HH:mm
-  const match = str.match(/^(\d{2}):(\d{2})/);
-  if (match) return `${match[1]}:${match[2]}`;
-  return '';
-}
-
 // Remove empty/null/undefined values from object (recursively for nested objects)
 function removeEmptyFields(obj) {
   if (obj === null || obj === undefined) return undefined;
@@ -106,7 +106,6 @@ function removeEmptyFields(obj) {
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^[0-9+\-\s]{7,20}$/;
-const TIME_RE = /^\d{2}:\d{2}$/;
 const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/i;
 
 // -------------------- Empty form --------------------
@@ -120,16 +119,15 @@ const EMPTY = {
   address_text: '',
   lat: '',
   lng: '',
-  open_time: '', // HH:mm
-  close_time: '', // HH:mm
-  is_open: 'true', // keep as string for select binding, coerce on submit
+  weekly_hours: defaultWeeklyHours(),
   delivery_radius_m: 5000,
   code: '',
   fssai_number: '',
   store_type: '',
   petpooja_rest_id: '',
   menu_source: 'manual',
-  gst_percent: 5,
+  gst_liability: 'restaurant',
+  tcs_percent: 0,
   service_charge_type: '',
   service_charge_value: '',
   packing_applicable_on: 'NONE',
@@ -188,6 +186,7 @@ export default function StoreUpsert() {
 
   const [form, setForm] = useState({ ...EMPTY });
   const [errors, setErrors] = useState({});
+  const [selectedDay, setSelectedDay] = useState('1');
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
   const [logoPreview, setLogoPreview] = useState('');
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -231,16 +230,15 @@ export default function StoreUpsert() {
       address_text: data.address_text || '',
       lat: data.lat ?? '',
       lng: data.lng ?? '',
-      open_time: formatTimeValue(data.open_time),
-      close_time: formatTimeValue(data.close_time),
-      is_open: String(Boolean(data.is_open)),
+      weekly_hours: weeklyHoursFromStore(data),
       delivery_radius_m: data.delivery_radius_m ?? 5000,
       code: data.code || '',
       fssai_number: data.fssai_number || '',
       store_type: data.store_type || '',
       petpooja_rest_id: data.petpooja_rest_id || '',
       menu_source: data.menu_source || 'manual',
-      gst_percent: data.gst_percent ?? 5,
+      gst_liability: data.gst_liability || 'restaurant',
+      tcs_percent: data.tcs_percent != null ? Number(data.tcs_percent) : 0,
       service_charge_type: data.service_charge_type || '',
       service_charge_value: data.service_charge_type === 'FLAT'
         ? (data.service_charge_value != null ? Number(data.service_charge_value) / 100 : '')
@@ -295,11 +293,6 @@ export default function StoreUpsert() {
     return copy;
   });
   const handleField = (name, value) => {
-    // Format time fields for Safari compatibility
-    if (name === 'open_time' || name === 'close_time') {
-      value = formatTimeValue(value);
-    }
-
     // Auto-generate slug from name when name changes (if slug hasn't been manually edited)
     if (name === 'name') {
       setForm((prev) => {
@@ -319,6 +312,18 @@ export default function StoreUpsert() {
     }
 
     clearError(name);
+  };
+  // On edit, only validate and send hours that changed, so old schedules never block other edits.
+  const hoursToSave = (f) => !id || JSON.stringify(f.weekly_hours) !== JSON.stringify(weeklyHoursFromStore(data));
+  const handleChangeDay = (key, day) => {
+    setForm((p) => ({
+      ...p,
+      weekly_hours: {
+        ...p.weekly_hours,
+        [key]: day === 'enable' ? defaultDayHours(findSeedDayHours(p.weekly_hours)) : day
+      }
+    }));
+    ['days', `${key}.open`, `${key}.close`, `${key}.break_end`].forEach(clearError);
   };
   const handleSellerField = (name, value) => {
     setForm((p) => ({ ...p, seller: { ...(p.seller || {}), [name]: value } }));
@@ -422,11 +427,10 @@ export default function StoreUpsert() {
     const dr = f.delivery_radius_m === '' ? null : Number(f.delivery_radius_m);
     if (dr !== null && (isNaN(dr) || dr < 0)) add('delivery_radius_m', 'Delivery radius must be a positive number');
 
-    // Times (optional)
-    const ot = String(f.open_time || '');
-    const ct = String(f.close_time || '');
-    if (ot && !TIME_RE.test(ot)) add('open_time', 'Open time must be in HH:mm format');
-    if (ct && !TIME_RE.test(ct)) add('close_time', 'Close time must be in HH:mm format');
+    // Weekly hours
+    if (hoursToSave(f)) {
+      Object.entries(validatePerDayWeeklyHours(f.weekly_hours)).forEach(([key, message]) => add(key, message));
+    }
 
     // Seller fields
     const sel = f.seller || {};
@@ -537,8 +541,6 @@ export default function StoreUpsert() {
         'phone',
         'email',
         'address_text',
-        'open_time',
-        'close_time',
         'support_email',
         'support_phone',
         'status',
@@ -549,7 +551,6 @@ export default function StoreUpsert() {
         'store_type',
         'petpooja_rest_id',
         'menu_source',
-        'gst_percent',
         'service_charge_type',
         'logo_url',
         'logo_thumb_url'
@@ -565,7 +566,9 @@ export default function StoreUpsert() {
         store_type: form.store_type || null,
         petpooja_rest_id: form.petpooja_rest_id || null,
         menu_source: form.store_type === 'restaurant' ? (form.menu_source || 'manual') : 'manual',
-        gst_percent: form.store_type === 'restaurant' ? toNumOrNull(form.gst_percent) ?? 5 : toNumOrNull(form.gst_percent),
+        ...(form.store_type === 'restaurant'
+          ? { gst_liability: form.gst_liability || 'restaurant', tcs_percent: toNumOrNull(form.tcs_percent) ?? 0 }
+          : {}),
         service_charge_type: form.store_type === 'restaurant' ? (form.service_charge_type || null) : null,
         service_charge_value: form.store_type === 'restaurant' && form.service_charge_type
           ? (form.service_charge_type === 'FLAT'
@@ -628,6 +631,9 @@ export default function StoreUpsert() {
       // Remove all empty/null/undefined fields recursively
       // This will clean empty strings from nested objects but keep objects with at least one field
       const payload = removeEmptyFields(rawPayload) || {};
+
+      // Set after cleaning: null days mean "closed" and must not be stripped.
+      if (hoursToSave(form)) payload.weekly_hours = buildWeeklyHoursFromForm(form.weekly_hours);
 
       let storeId = id || form.id;
       if (storeId) {
@@ -807,15 +813,38 @@ export default function StoreUpsert() {
                     onChange={(e) => handleField('petpooja_rest_id', e.target.value)}
                     helperText="Unique restaurant id from Petpooja. Required for sync."
                   />
-                  <TextField
-                    size="small"
-                    label="Default GST %"
-                    type="number"
-                    fullWidth
-                    value={form.gst_percent ?? 5}
-                    onChange={(e) => handleField('gst_percent', e.target.value)}
-                    helperText="Restaurant default is 5 (2.5 CGST + 2.5 SGST)"
-                  />
+                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                    <TextField
+                      select
+                      size="small"
+                      label="Food GST paid by"
+                      fullWidth
+                      value={form.gst_liability || 'restaurant'}
+                      onChange={(e) => handleField('gst_liability', e.target.value)}
+                      helperText={
+                        form.gst_liability === 'platform'
+                          ? 'FlyMyStore keeps the food GST from the payout and pays it.'
+                          : 'The restaurant gets the food GST in its payout and pays it.'
+                      }
+                    >
+                      <MenuItem value="restaurant">Restaurant</MenuItem>
+                      <MenuItem value="platform">Platform</MenuItem>
+                    </TextField>
+                    <TextField
+                      size="small"
+                      label="TCS %"
+                      type="number"
+                      fullWidth
+                      value={form.tcs_percent ?? 0}
+                      onChange={(e) => handleField('tcs_percent', e.target.value)}
+                      disabled={form.gst_liability === 'platform'}
+                      helperText={
+                        form.gst_liability === 'platform'
+                          ? 'TCS is not deducted when the platform pays the GST'
+                          : 'Deducted from the payout, on food without GST. 0 means no TCS.'
+                      }
+                    />
+                  </Stack>
                   <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                     <TextField
                       select
@@ -954,30 +983,18 @@ export default function StoreUpsert() {
                   helperText={errors.support_phone || ''}
                 />
               </Stack>
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                <TextField
-                  size="small"
-                  label="Open time"
-                  type="time"
-                  fullWidth
-                  value={form.open_time || ''}
-                  onChange={(e) => handleField('open_time', e.target.value)}
-                  error={!!errors.open_time}
-                  helperText={errors.open_time || 'HH:mm'}
-                  InputLabelProps={{ shrink: true }}
-                />
-                <TextField
-                  size="small"
-                  label="Close time"
-                  type="time"
-                  fullWidth
-                  value={form.close_time || ''}
-                  onChange={(e) => handleField('close_time', e.target.value)}
-                  error={!!errors.close_time}
-                  helperText={errors.close_time || 'HH:mm'}
-                  InputLabelProps={{ shrink: true }}
-                />
-              </Stack>
+              <Typography variant="subtitle1">Weekly hours</Typography>
+              <WeeklyHoursFields
+                weekly={form.weekly_hours}
+                selectedDay={selectedDay}
+                errors={errors}
+                onSelectDay={setSelectedDay}
+                onChangeDay={handleChangeDay}
+                onApplyToAll={(key) => setForm((p) => ({ ...p, weekly_hours: applyDayToAll(p.weekly_hours, key) }))}
+              />
+              <Typography variant="body2" color="text.secondary">
+                {formatWeeklyHoursSummaryLines(form.weekly_hours).map((line) => `${line.label}: ${line.text}`).join(', ')}
+              </Typography>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center">
                 <TextField
                   select
